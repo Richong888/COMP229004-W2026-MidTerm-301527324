@@ -1,116 +1,72 @@
-let BookModel = require('../models/books');
+console.log("✅ LOADED controller:", __filename);
+const mongoose = require("mongoose");
+const BookModel = require("../models/books");
 
-module.exports.getBook = async function (req, res, next) {
+module.exports.getAll = async (req, res, next) => {
   try {
-    // Find one using the id sent in the parameter of the request
-    let book = await BookModel.findOne({ _id: req.params.bookId });
-
-    res.json({
-      success: true,
-      message: "Book retrieved successfully.",
-      data: book
-    });
-
-  } catch (error) {
-    console.log(error);
-    next(error);
+    const list = await BookModel.find();
+    return res.json({ success: true, message: "Book list retrieved successfully.", data: list });
+  } catch (err) {
+    return next(err);
   }
-}
+};
 
-module.exports.create = async function (req, res, next) {
+module.exports.getBook = async (req, res, next) => {
   try {
-    // Get input from the request
-    let book = req.body;
+    const { id } = req.params;
 
-    // Insert into the DB
-    let result = await BookModel.create(book);
-    console.log("Result: ", result);
-
-    // Send a response
-    res.status(200);
-    res.json(
-      {
-        success: true,
-        message: "Book created successfully.",
-        data: result
-      }
-    );
-
-  } catch (error) {
-    console.log(error);
-    next(error);
-  }
-
-}
-
-module.exports.getAll = async function (req, res, next) {
-  try {
-    // Get all from the DB.
-    let list = await BookModel.find();
-
-    // Send a response
-    res.json({
-        success: true,
-        message: "Book list retrieved successfully.",
-        data: list
-    });
-  } catch (error) {
-    console.log(error);
-    next(error);
-  }
-}
-
-module.exports.update = async function (req, res, next) {
-  try {
-    // Get input from the request
-    let updatedBook = BookModel(req.body);
-    updatedBook._id = req.params.id;
-
-    // Submit the change
-    let result = await BookModel.updateOne({ _id: req.params.id });
-    console.log("Result: ", result);
-
-    // Handle the result: send a response.
-    if (result.modifiedCount > 0) {
-      res.status(200);
-      res.json(
-        {
-          success: true,
-          message: "Book updated successfully."
-        }
-      );
-    } else {
-      throw new Error('Book not updated. Are you sure it exists?')
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid book id" });
     }
 
-  } catch (error) {
-    console.log(error);
-    next(error);
+    const book = await BookModel.findById(id);
+    if (!book) return res.status(404).json({ success: false, message: "Book not found" });
+
+    return res.json({ success: true, message: "Book retrieved successfully.", data: book });
+  } catch (err) {
+    return next(err);
   }
-}
+};
 
-
-module.exports.remove = async function (req, res, next) {
+module.exports.create = async (req, res, next) => {
   try {
-    // Delete  using the id sent in the parameter of the request
-    let result = await BookModel.deleteOne({ _id: req.params.id });
-    console.log("Result: ", result);
+    const created = await BookModel.create(req.body);
+    return res.status(201).json({ success: true, message: "Book created successfully.", data: created });
+  } catch (err) {
+    return next(err);
+  }
+};
 
-    // Handle the result and send a response
-    if (result.deletedCount > 0) {
-      res.status(200);
-      res.json(
-        {
-          success: true,
-          message: "Book deleted successfully."
-        }
-      );
-    } else {
-      throw new Error('Book not deleted. Are you sure it exists?')
+module.exports.update = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid book id" });
     }
 
-  } catch (error) {
-    console.log(error);
-    next(error);
+    const updated = await BookModel.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
+    if (!updated) return res.status(404).json({ success: false, message: "Book not found" });
+
+    return res.json({ success: true, message: "Book updated successfully.", data: updated });
+  } catch (err) {
+    return next(err);
   }
-}
+};
+
+module.exports.remove = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid book id" });
+    }
+
+    const deleted = await BookModel.findByIdAndDelete(id);
+    if (!deleted) return res.status(404).json({ success: false, message: "Book not found" });
+
+    return res.json({ success: true, message: "Book deleted successfully.", data: deleted });
+  } catch (err) {
+    return next(err);
+  }
+};

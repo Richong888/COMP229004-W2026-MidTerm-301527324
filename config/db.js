@@ -1,24 +1,17 @@
-require('dotenv').config()
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
-let username = process.env.DB_USERNAME || '';
-let password = process.env.DB_PASSWORD || '';
-let cluster = process.env.DB_CLUSTER || '';
-let dbname = 'midterm';
-let ConnectionString = `mongodb+srv://${username}:${password}@${cluster}/${dbname}?retryWrites=true&w=majority`
+module.exports = async () => {
+  const uri = process.env.MONGODB_URI;
 
-const clientOptions = { serverApi: { version: '1', strict: true, deprecationErrors: true } };
-
-module.exports = async function () {
-  try {
-    // Create a Mongoose client with a MongoClientOptions object to set the Stable API version
-    await mongoose.connect(ConnectionString, clientOptions);
-    await mongoose.connection.db.admin().command({ ping: 1 });
-    console.log("==== Backend successfully connected to MongoDB!");
-  } catch (error) {
-    console.error("Error connecting to MongoDB:", error);
-    
-    // Ensures that the client will close when you finish/error
-    await mongoose.disconnect();
+  if (!uri) {
+    throw new Error("MONGODB_URI is missing. Check your .env file.");
   }
-}
+
+  // ✅ 关闭 buffering：如果没连上就立刻报错（不会等10秒）
+  mongoose.set("bufferCommands", false);
+
+  await mongoose.connect(uri);
+
+  console.log("✅ MongoDB connected. readyState =", mongoose.connection.readyState); // 1 = connected
+  return mongoose.connection;
+};
